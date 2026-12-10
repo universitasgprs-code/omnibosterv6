@@ -42,6 +42,6 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: OmniReelsBoosterV6.0-APK
+          name: OmniReelsBoosterV6.0.1-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

@@ -709,15 +709,14 @@ class FacebookAppBridgeService : AccessibilityService() {
             delay(1000)
         }
 
-        if (editBox == null) {
-            throw IllegalStateException("Kotak input komentar tidak muncul di aplikasi Facebook")
-        }
+        val initialEditBox = editBox ?: throw IllegalStateException("Kotak input komentar tidak muncul di aplikasi Facebook")
 
         ensureNoCheckpointWarning()
 
+        var currentEditBox: AccessibilityNodeInfo = initialEditBox
         var textInjected = false
         for (tryInput in 1..3) {
-            val activeEdit = findEditableBox() ?: editBox
+            val activeEdit: AccessibilityNodeInfo = findEditableBox() ?: currentEditBox
             val er = nodeBounds(activeEdit)
             if (!er.isEmpty) {
                 dispatchTapGesture(er.exactCenterX(), er.exactCenterY(), 75L)
@@ -746,7 +745,7 @@ class FacebookAppBridgeService : AccessibilityService() {
                 val verifyBox = findEditableBox()
                 val currentTxt = verifyBox?.text?.toString() ?: ""
                 if (currentTxt.isNotBlank()) {
-                    editBox = verifyBox ?: activeEdit
+                    currentEditBox = verifyBox ?: activeEdit
                     break
                 }
             }
@@ -758,7 +757,7 @@ class FacebookAppBridgeService : AccessibilityService() {
         }
 
         delay(Random.nextLong(1100, 1900))
-        val editRect = nodeBounds(findEditableBox() ?: editBox)
+        val editRect = nodeBounds(findEditableBox() ?: currentEditBox)
 
         var sent = false
         for (attempt in 1..4) {

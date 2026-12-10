@@ -11,8 +11,8 @@ android {
         applicationId = "com.omni.reels"
         minSdk = 26
         targetSdk = 34
-        versionCode = 28
-        versionName = "6.0.0"
+        versionCode = 29
+        versionName = "6.0.1"
     }
 
     buildTypes {
