@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Omni Reels Booster v6.0</title>
+  <style>
+    :root { --bg:#0f172a; --card:#1e293b; --border:#334155; --text:#f8fafc; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --err:#ef4444; --fyp:#a855f7; --amber:#f59e0b; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding-bottom:44px; }
+    header { position:sticky; top:0; background:#020617; padding:14px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; z-index:10; }
+    .container { padding:12px; display:flex; flex-direction:column; gap:12px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px; }
+    h2 { margin:0 0 10px; font-size:0.95rem; color:var(--accent); }
+    label { display:block; font-size:0.8rem; color:var(--muted); margin:8px 0 4px; }
+    input, textarea, select, button { width:100%; padding:10px; border-radius:8px; border:1px solid var(--border); background:#0f172a; color:var(--text); font-size:0.9rem; }
+    button { background:var(--accent); color:#0f172a; font-weight:700; border:none; margin-top:10px; }
+    button:active { opacity:0.85; }
+    .row { display:flex; gap:8px; }
+    .btn-stop { background:var(--err); color:#fff; }
+    .btn-start { background:var(--ok); color:#052e16; }
+    .btn-fyp { background:var(--fyp); color:#fff; }
+    .btn-auto { background:var(--amber); color:#0f172a; }
+    .btn-sm { width:auto; padding:5px 10px; font-size:0.74rem; margin-top:6px; margin-right:6px; border-radius:6px; }
+    .hint { font-size:0.74rem; color:#94a3b8; margin-top:4px; }
+    .rule-item, .job-item, .acc-item { border-bottom:1px solid var(--border); padding:8px 0; font-size:0.78rem; }
+    .log-box { max-height:180px; overflow-y:auto; background:#020617; padding:8px; border-radius:8px; font-family:monospace; font-size:0.75rem; }
+    .badge { padding:2px 6px; border-radius:4px; font-size:0.7rem; font-weight:700; }
+    .PENDING { background:#1e3a8a; color:#93c5fd; }
+    .RUNNING { background:#713f12; color:#fde047; }
+    .COMPLETED, .ACTIVE { background:#14532d; color:#86efac; }
+    .FAILED { background:#7f1d1d; color:#fca5a5; }
+    #toast { position:fixed; bottom:18px; left:16px; right:16px; padding:12px 14px; border-radius:10px; background:#020617; border:1px solid var(--accent); color:#fff; font-size:0.85rem; z-index:99; display:none; box-shadow:0 8px 24px rgba(0,0,0,0.45); }
+    .modal-bg { position:fixed; inset:0; background:rgba(2,6,23,0.75); display:none; align-items:center; justify-content:center; padding:16px; z-index:100; }
+    .modal-card { width:100%; max-width:360px; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Omni Reels Booster v6.0</strong>
+    <span id="svcStatus" style="font-size:0.8rem;color:var(--muted)">Memeriksa...</span>
+  </header>
+  <div class="container">
+    <section class="card">
+      <h2>Background Auto-Pilot (<span id="accTotal">0</span> Akun Tersimpan)</h2>
+      <div class="row">
+        <button class="btn-start" id="btnStart">Aktifkan Background</button>
+        <button class="btn-stop" id="btnStop">Hentikan</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Sinkronisasi Aplikasi Facebook di HP</h2>
+      <div class="hint" id="fbSyncInfo">Memeriksa aplikasi Facebook di perangkat...</div>
+      <div class="row" style="margin-top:8px;">
+        <button id="btnToggleNative" class="btn-auto">Aktifkan Mode Aplikasi FB</button>
+        <button id="btnAccSettings">Izin Aksesibilitas</button>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <button id="btnToggleRotateFb" class="btn-auto">Aktifkan Rotasi FB &amp; FB Lite</button>
+        <button id="btnOpenInFb" class="btn-fyp">Buka di Aplikasi FB</button>
+      </div>
+      <div class="hint">Tips Share 1-Klik: Di aplikasi Facebook HP, ketuk <b>Bagikan &rarr; Lainnya &rarr; Omni Reels Booster</b> untuk langsung mengirim link Reels ke daftar bawah.</div>
+    </section>
+
+    <section class="card">
+      <h2>Pengaturan Jam Istirahat Otomatis</h2>
+      <div class="hint" id="restStatusInfo">Memuat status jam istirahat...</div>
+      <div class="row" style="margin-top:8px;">
+        <div>
+          <label for="restStartHour">Mulai Istirahat (Jam 0–23)</label>
+          <input id="restStartHour" type="number" min="0" max="23" value="23" />
+        </div>
+        <div>
+          <label for="restEndHour">Selesai Istirahat (Jam 0–23)</label>
+          <input id="restEndHour" type="number" min="0" max="23" value="6" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <div>
+          <label for="restMaxActions">Istirahat Tiap (Aksi, 0=Mati)</label>
+          <input id="restMaxActions" type="number" min="0" max="500" value="10" />
+        </div>
+        <div>
+          <label for="restBreakMinutes">Durasi Jeda (Menit)</label>
+          <input id="restBreakMinutes" type="number" min="5" max="360" value="30" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button id="btnToggleRest" class="btn-auto">Aktifkan Jam Istirahat</button>
+        <button id="btnSaveRest" class="btn-fyp">Simpan Pengaturan</button>
+      </div>
+      <button id="btnClearCooldown" style="display:none;margin-top:6px;">Akhiri Jeda Cooldown Sekarang</button>
+      <div class="hint">Contoh: Mulai <b>23</b> &amp; Selesai <b>6</b> berarti aplikasi otomatis berhenti pukul 23:00–06:00 agar pola akun seperti manusia.</div>
+    </section>
+
+    <section class="card">
+      <h2>Proteksi Anti-Checkpoint Facebook</h2>
+      <div class="hint" id="cpStatusInfo">Memuat status proteksi...</div>
+      <div class="row" style="margin-top:8px;">
+        <div>
+          <label for="cpMaxComment">Maks Komen / Hari</label>
+          <input id="cpMaxComment" type="number" min="1" max="300" value="15" />
+        </div>
+        <div>
+          <label for="cpMaxLike">Maks Like / Hari</label>
+          <input id="cpMaxLike" type="number" min="1" max="500" value="35" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <div>
+          <label for="cpMaxView">Maks Tonton / Hari</label>
+          <input id="cpMaxView" type="number" min="1" max="1000" value="60" />
+        </div>
+        <div>
+          <label for="cpLockHours">Auto-Kunci Jika Warning (Jam)</label>
+          <input id="cpLockHours" type="number" min="1" max="48" value="6" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <div>
+          <label for="cpMinJitter">Jeda Acak Min (Detik)</label>
+          <input id="cpMinJitter" type="number" min="5" max="300" value="35" />
+        </div>
+        <div>
+          <label for="cpMaxJitter">Jeda Acak Maks (Detik)</label>
+          <input id="cpMaxJitter" type="number" min="5" max="600" value="95" />
+        </div>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <button id="btnToggleCp" class="btn-stop">Matikan Proteksi</button>
+        <button id="btnSaveCp" class="btn-fyp">Simpan Proteksi</button>
+      </div>
+      <button id="btnResetCpLock" style="display:none;margin-top:6px;">Buka Kunci Circuit Breaker</button>
+      <div class="hint">Membatasi aksi harian, mengacak jeda antar-aksi seperti manusia, dan otomatis berhenti (<i>Circuit Breaker</i>) jika muncul peringatan pembatasan/checkpoint di Facebook.</div>
+    </section>
+
+    <section class="card">
+      <h2>1. Impor Akun Facebook (Support 2FA &amp; Login Manual)</h2>
+      <label>Email / No. HP Akun Facebook</label>
+      <input id="fbEmail" type="email" autocomplete="username" placeholder="contoh@gmail.com" />
+      <label>Password Akun Facebook</label>
+      <input id="fbPass" type="password" autocomplete="current-password" placeholder="Masukkan password akun" />
+      <label>Kode Rahasia 2FA / Secret Key Base32 (Opsional)</label>
+      <input id="fbTotp" type="text" placeholder="Contoh: JBSWY3DPEHPK3PXP (Kosongkan jika pakai Login Manual)" />
+      <div class="hint">Jika akun pakai 2FA SMS/WA/Email atau terkena Checkpoint, simpan akun dulu lalu klik tombol <b>Login Manual</b> di daftar akun bawah.</div>
+      <button id="btnFb">Simpan &amp; Login Otomatis</button>
+
+      <div id="accountsList" style="margin-top:12px;"></div>
+    </section>
+
+    <section class="card">
+      <h2>2. Multi-Link Reels &amp; Jadwal Otomatis</h2>
+      <label>Daftar Link Video Reels (1 Link Per Baris — Otomatis Tersimpan)</label>
+      <textarea id="reelsUrls" rows="4" placeholder="https://www.facebook.com/reel/111111111&#10;https://www.facebook.com/reel/222222222"></textarea>
+      <div class="hint">Link tersimpan otomatis di memori HP — tidak akan hilang saat pindah tab atau keluar aplikasi.</div>
+
+      <label>Mode Aksi</label>
+      <select id="autoMode">
+        <option value="COMBO">Combo Lengkap (Tonton + Like + Komentar Otomatis)</option>
+        <option value="LIKE_ONLY">Like Reels Saja</option>
+        <option value="VIEW_LIKE">Tonton + Like Reels</option>
+        <option value="COMMENT_ONLY">Komentar Saja</option>
+        <option value="VIEW_ONLY">Tonton Saja</option>
+      </select>
+
+      <div class="row">
+        <div style="flex:1">
+          <label>Jarak Ulang (Menit)</label>
+          <input id="intervalMin" type="number" min="1" max="1440" value="60" />
+        </div>
+        <div style="flex:1">
+          <label>Jumlah Akun</label>
+          <input id="campCnt" type="number" min="1" max="2000" value="10" />
+        </div>
+        <div style="flex:1">
+          <label>Tonton (Detik)</label>
+          <input id="watchSec" type="number" min="10" max="120" value="20" />
+        </div>
+      </div>
+
+      <label>Kategori Bank Komentar (100.000+ Unik)</label>
+      <select id="catMode">
+        <option value="AUTO">OTOMATIS (Baca Caption/Topik Video Reels)</option>
+        <option value="EDUKASI_TIPS">Edukasi &amp; Tips</option>
+        <option value="HIBURAN_LUCU">Hiburan &amp; Lucu</option>
+        <option value="MOTIVASI_INSPIRASI">Motivasi &amp; Inspirasi</option>
+        <option value="KULINER_MASAK">Kuliner &amp; Masak</option>
+        <option value="HEWAN_HOBI">Hewan &amp; Hobi (Burung/Kicau/dsb)</option>
+        <option value="TECH_OTOMOTIF">Teknologi &amp; Otomotif</option>
+        <option value="LIFESTYLE_TRAVEL">Lifestyle &amp; Travel</option>
+        <option value="UMUM_VIRAL">Umum / Viral</option>
+      </select>
+
+      <label>Komentar Manual (Kosongkan untuk Auto-Match 100.000+ Komentar)</label>
+      <textarea id="campComments" rows="2" placeholder="(Kosongkan saja agar otomatis menyesuaikan isi video Reels)"></textarea>
+
+      <button class="btn-auto" id="btnAutoRule">Aktifkan Jadwal Otomatis Berulang (Jalan Sendiri Tiap Jarak Waktu)</button>
+      <button class="btn-fyp" id="btnOnceAll">Antrekan Semua Link Sekali Sekarang</button>
+    </section>
+
+    <section class="card">
+      <h2>Aturan Jadwal Otomatis Aktif (Jalan Tanpa Dipencet)</h2>
+      <div id="rulesList"></div>
+    </section>
+
+    <section class="card">
+      <h2>Live Audit Log</h2>
+      <div id="logs" class="log-box"></div>
+    </section>
+
+    <section class="card">
+      <h2>Antrean Job Terbaru</h2>
+      <div id="jobs"></div>
+    </section>
+  </div>
+
+  <div id="toast"></div>
+
+  <div id="editModal" class="modal-bg">
+    <div class="modal-card">
+      <h2 id="modalTitle">Ubah Jadwal Job</h2>
+      <label>Masukkan jam (HH:MM, misal 18:30) atau tambah menit (misal +10)</label>
+      <input id="modalInput" value="+10" />
+      <div class="row">
+        <button id="modalSave" class="btn-start">Simpan</button>
+        <button id="modalCancel" class="btn-stop">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+      const DRAFT_FIELDS = ['fbEmail', 'fbPass', 'fbTotp', 'reelsUrls', 'autoMode', 'intervalMin', 'campCnt', 'watchSec', 'catMode', 'campComments'];
+      const STORAGE_PREFIX = 'omni_v4_draft_';
+      let toastTimer = null;
+      let editingJobId = null;
+
+      function showToast(msg, isError = false) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.style.borderColor = isError ? '#ef4444' : '#22c55e';
+        el.style.display = 'block';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3500);
+      }
+
+      function persistField(id) {
+        const el = $(id);
+        if (!el) return;
+        const val = el.value;
+        try { localStorage.setItem(STORAGE_PREFIX + id, val); } catch (_) {}
+        if (typeof ReelsNative !== 'undefined' && typeof ReelsNative.saveDraft === 'function') {
+          try { ReelsNative.saveDraft(id, val); } catch (_) {}
+        }
+      }
+
+      function restoreAllDrafts() {
+        for (const id of DRAFT_FIELDS) {
+          const el = $(id);
+          if (!el) continue;
+          try {
+            const lsVal = localStorage.getItem(STORAGE_PREFIX + id);
+            if (lsVal !== null && lsVal !== '') el.value = lsVal;
+          } catch (_) {}
+        }
+        if (typeof ReelsNative !== 'undefined' && typeof ReelsNative.getAllDrafts === 'function') {
+          try {
+            const nativeMap = JSON.parse(ReelsNative.getAllDrafts());
+            for (const id of DRAFT_FIELDS) {
+              if ($(id) && typeof nativeMap[id] === 'string' && nativeMap[id] !== '') {
+                $(id).value = nativeMap[id];
+                try { localStorage.setItem(STORAGE_PREFIX + id, nativeMap[id]); } catch (_) {}
+              }
+            }
+          } catch (_) {}
+        }
+      }
+
+      for (const id of DRAFT_FIELDS) {
+        const el = $(id);
+        if (el) {
+          el.addEventListener('input', () => persistField(id));
+          el.addEventListener('change', () => persistField(id));
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          DRAFT_FIELDS.forEach(persistField);
+        } else {
+          restoreAllDrafts();
+          refresh();
+        }
+      });
+
+      function safeParse(str) {
+        try { return JSON.parse(str); } catch (_) { return { ok: false, error: 'Respons tidak valid' }; }
+      }
+
+      let currentNativeMode = false;
+      let currentRotateFbLite = false;
+
+      $('btnToggleNative').onclick = () => {
+        const nextState = !currentNativeMode;
+        const res = safeParse(ReelsNative.setUseNativeFbMode(nextState));
+        if (res.ok) {
+          showToast(nextState ? 'Mode Aplikasi Facebook HP AKTIF' : 'Kembali ke Mode WebView');
+        } else {
+          showToast(res.error || 'Gagal mengubah mode', true);
+        }
+        refresh();
+      };
+
+      $('btnAccSettings').onclick = () => {
+        ReelsNative.openAccessibilitySettings();
+        showToast('Aktifkan "Omni Reels FB App Sync" di menu Aksesibilitas');
+      };
+
+      $('btnToggleRotateFb').onclick = () => {
+        const nextRotate = !currentRotateFbLite;
+        const res = safeParse(ReelsNative.setRotateFbLite(nextRotate));
+        if (res.ok) {
+          showToast(nextRotate ? 'Rotasi otomatis FB & FB Lite AKTIF' : 'Rotasi otomatis dimatikan');
+        } else {
+          showToast(res.error || 'Gagal mengubah mode rotasi', true);
+        }
+        refresh();
+      };
+
+      $('btnOpenInFb').onclick = () => {
+        const res = safeParse(ReelsNative.openUrlInFacebookApp($('reelsUrls').value));
+        if (!res.ok) showToast(res.error || 'Gagal membuka aplikasi Facebook', true);
+      };
+
+      let currentRestEnabled = false;
+      let restFieldsInitialized = false;
+
+      function persistRestConfig(nextEnabled) {
+        const sH = parseInt($('restStartHour').value, 10);
+        const eH = parseInt($('restEndHour').value, 10);
+        const mA = parseInt($('restMaxActions').value, 10);
+        const bM = parseInt($('restBreakMinutes').value, 10);
+        const res = safeParse(ReelsNative.saveRestSchedule(
+          nextEnabled,
+          isNaN(sH) ? 23 : sH,
+          isNaN(eH) ? 6 : eH,
+          isNaN(mA) ? 10 : mA,
+          isNaN(bM) ? 30 : bM
+        ));
+        if (res.ok) {
+          showToast(nextEnabled ? 'Jam Istirahat Otomatis AKTIF' : 'Jam Istirahat Otomatis dimatikan');
+        } else {
+          showToast(res.error || 'Gagal menyimpan pengaturan istirahat', true);
+        }
+        refresh();
+      }
+
+      $('btnToggleRest').onclick = () => persistRestConfig(!currentRestEnabled);
+      $('btnSaveRest').onclick = () => persistRestConfig(currentRestEnabled);
+      $('btnClearCooldown').onclick = () => {
+        const res = safeParse(ReelsNative.clearCooldownRest());
+        if (res.ok) showToast('Jeda cooldown diakhiri, jadwal kembali jalan');
+        refresh();
+      };
+
+      let currentCpEnabled = true;
+      let cpFieldsInitialized = false;
+
+      function persistCpConfig(nextEnabled) {
+        const mC = parseInt($('cpMaxComment').value, 10);
+        const mL = parseInt($('cpMaxLike').value, 10);
+        const mV = parseInt($('cpMaxView').value, 10);
+        const minJ = parseInt($('cpMinJitter').value, 10);
+        const maxJ = parseInt($('cpMaxJitter').value, 10);
+        const lH = parseInt($('cpLockHours').value, 10);
+        const res = safeParse(ReelsNative.saveAntiCheckpointConfig(
+          nextEnabled,
+          isNaN(mC) ? 15 : mC,
+          isNaN(mL) ? 35 : mL,
+          isNaN(mV) ? 60 : mV,
+          isNaN(minJ) ? 35 : minJ,
+          isNaN(maxJ) ? 95 : maxJ,
+          isNaN(lH) ? 6 : lH
+        ));
+        if (res.ok) {
+          showToast(nextEnabled ? 'Proteksi Anti-Checkpoint AKTIF' : 'Proteksi Anti-Checkpoint dimatikan');
+        } else {
+          showToast(res.error || 'Gagal menyimpan proteksi', true);
+        }
+        refresh();
+      }
+
+      $('btnToggleCp').onclick = () => persistCpConfig(!currentCpEnabled);
+      $('btnSaveCp').onclick = () => persistCpConfig(currentCpEnabled);
+      $('btnResetCpLock').onclick = () => {
+        const res = safeParse(ReelsNative.resetAntiCheckpointLock());
+        if (res.ok) showToast('Kunci Circuit Breaker dibuka');
+        refresh();
+      };
+
+      $('btnStart').onclick = () => {
+        const res = safeParse(ReelsNative.startService());
+        showToast(res.ok ? 'Background Service diaktifkan' : (res.error || 'Gagal mengaktifkan'), !res.ok);
+        refresh();
+      };
+
+      $('btnStop').onclick = () => {
+        ReelsNative.stopService();
+        showToast('Background Service dihentikan');
+        refresh();
+      };
+
+      $('btnFb').onclick = () => {
+        const em = $('fbEmail').value.trim();
+        const pw = $('fbPass').value;
+        const totp = $('fbTotp').value.trim();
+        if (!em || !pw) {
+          showToast('Isi email dan password terlebih dahulu', true);
+          return;
+        }
+        const res = safeParse(ReelsNative.importFacebookSeparate(em, pw, totp));
+        showToast(res.ok ? 'Akun disimpan & antrean login dimulai' : (res.error || 'Gagal menyimpan akun'), !res.ok);
+        refresh();
+      };
+
+      $('accountsList').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-manual-login]');
+        if (btn) {
+          const accId = Number(btn.getAttribute('data-manual-login'));
+          ReelsNative.openManualLogin(accId);
+        }
+      });
+
+      $('btnAutoRule').onclick = () => {
+        DRAFT_FIELDS.forEach(persistField);
+        const res = safeParse(ReelsNative.createAutoRule(
+          $('autoMode').value,
+          $('reelsUrls').value,
+          Math.max(1, Number($('intervalMin').value || 60)),
+          Math.max(1, Number($('campCnt').value || 10)),
+          Math.max(10, Number($('watchSec').value || 20)),
+          $('catMode').value,
+          $('campComments').value
+        ));
+        showToast(res.ok ? `Jadwal Otomatis #${res.ruleId} aktif — akan jalan sendiri tiap ${$('intervalMin').value} menit` : (res.error || 'Gagal membuat jadwal otomatis'), !res.ok);
+        refresh();
+      };
+
+      $('btnOnceAll').onclick = () => {
+        DRAFT_FIELDS.forEach(persistField);
+        const res = safeParse(ReelsNative.scheduleMultiUrlCampaign(
+          $('autoMode').value,
+          $('reelsUrls').value,
+          Math.max(1, Number($('intervalMin').value || 60)),
+          Math.max(1, Number($('campCnt').value || 10)),
+          $('campComments').value,
+          Math.max(10, Number($('watchSec').value || 20)),
+          $('catMode').value,
+          0
+        ));
+        showToast(res.ok ? `Berhasil antrekan ${res.scheduled} job multi-link` : (res.error || 'Gagal menjadwalkan'), !res.ok);
+        refresh();
+      };
+
+      $('rulesList').addEventListener('click', (e) => {
+        const toggleBtn = e.target.closest('[data-toggle-rule]');
+        if (toggleBtn) {
+          const id = Number(toggleBtn.getAttribute('data-toggle-rule'));
+          const nextEn = toggleBtn.getAttribute('data-next-en') === '1';
+          ReelsNative.toggleAutoRule(id, nextEn);
+          refresh();
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-rule]');
+        if (delBtn) {
+          const id = Number(delBtn.getAttribute('data-del-rule'));
+          ReelsNative.deleteAutoRule(id);
+          showToast(`Aturan Otomatis #${id} dihapus`);
+          refresh();
+        }
+      });
+
+      $('modalCancel').onclick = () => {
+        editingJobId = null;
+        $('editModal').style.display = 'none';
+      };
+
+      $('modalSave').onclick = () => {
+        if (editingJobId === null) return;
+        const trimmed = $('modalInput').value.trim();
+        let targetMs = 0;
+        if (/^\+\d+$/.test(trimmed)) {
+          targetMs = Date.now() + Number(trimmed.slice(1)) * 60000;
+        } else if (/^\d{1,2}:\d{2}$/.test(trimmed)) {
+          const [hh, mm] = trimmed.split(':').map(Number);
+          if (hh > 23 || mm > 59) {
+            showToast('Jam tidak valid (00:00 - 23:59)', true);
+            return;
+          }
+          const d = new Date();
+          d.setHours(hh, mm, 0, 0);
+          if (d.getTime() < Date.now()) d.setDate(d.getDate() + 1);
+          targetMs = d.getTime();
+        } else {
+          showToast('Gunakan format HH:MM (misal 18:30) atau +menit (misal +10)', true);
+          return;
+        }
+        const res = safeParse(ReelsNative.updateJobSchedule(editingJobId, targetMs));
+        showToast(res.ok ? `Jadwal Job #${editingJobId} diperbarui` : (res.error || 'Gagal ubah jadwal'), !res.ok);
+        editingJobId = null;
+        $('editModal').style.display = 'none';
+        refresh();
+      };
+
+      $('jobs').addEventListener('click', (e) => {
+        const editBtn = e.target.closest('[data-edit-id]');
+        if (editBtn) {
+          editingJobId = Number(editBtn.getAttribute('data-edit-id'));
+          $('modalTitle').textContent = 'Ubah Jadwal Job #' + editingJobId;
+          $('modalInput').value = '+10';
+          $('editModal').style.display = 'flex';
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-del-id]');
+        if (delBtn) {
+          const id = Number(delBtn.getAttribute('data-del-id'));
+          const res = safeParse(ReelsNative.deleteJob(id));
+          showToast(res.ok ? `Job #${id} dihapus` : (res.error || 'Gagal hapus job'), !res.ok);
+          refresh();
+        }
+      });
+
+      function refresh() {
+        if (typeof ReelsNative === 'undefined') return;
+        const active = ReelsNative.isServiceRunning();
+        $('svcStatus').textContent = active ? '● Auto-Pilot Aktif' : '○ Berhenti';
+        $('svcStatus').style.color = active ? '#22c55e' : '#ef4444';
+
+        if (typeof ReelsNative.getFacebookAppSyncStatus === 'function') {
+          const sync = safeParse(ReelsNative.getFacebookAppSyncStatus());
+          if (sync && sync.ok) {
+            currentNativeMode = !!sync.useNativeMode;
+            currentRotateFbLite = !!sync.rotateFbLite;
+            const fbLabel = sync.installed ? `Terpasang (${sync.packageName})` : 'Belum Terpasang';
+            const accLabel = sync.accessibilityEnabled ? 'Terhubung' : 'Belum Aktif';
+            const modeLabel = currentNativeMode ? 'AKTIF (Pakai Aplikasi FB HP)' : 'Nonaktif (Pakai WebView)';
+            const nextAppBadge = sync.nextRotateApp && sync.nextRotateApp !== '-' ? ` | Giliran Berikutnya: <b>${esc(sync.nextRotateApp)}</b>` : '';
+            const rotLabel = currentRotateFbLite
+              ? (sync.hasBothApps ? 'AKTIF (Facebook &harr; FB Lite)' : 'AKTIF (Pasang FB Lite agar bergantian)')
+              : 'Nonaktif (1 Aplikasi)';
+            $('fbSyncInfo').innerHTML = `Aplikasi FB: <b>${esc(fbLabel)}</b> | Aksesibilitas: <b>${esc(accLabel)}</b><br>Mode Eksekusi: <b>${esc(modeLabel)}</b> | Rotasi 2 Akun: <b>${rotLabel}</b>${nextAppBadge}`;
+            $('btnToggleNative').textContent = currentNativeMode ? 'Matikan Mode Aplikasi FB' : 'Aktifkan Mode Aplikasi FB';
+            $('btnToggleNative').className = currentNativeMode ? 'btn-stop' : 'btn-auto';
+            $('btnToggleRotateFb').textContent = currentRotateFbLite ? 'Matikan Rotasi FB & FB Lite' : 'Aktifkan Rotasi FB & FB Lite';
+            $('btnToggleRotateFb').className = currentRotateFbLite ? 'btn-stop' : 'btn-auto';
+          }
+        }
+
+        if (typeof ReelsNative.getRestSchedule === 'function') {
+          const rs = safeParse(ReelsNative.getRestSchedule());
+          if (rs && rs.ok) {
+            currentRestEnabled = !!rs.enabled;
+            if (!restFieldsInitialized) {
+              $('restStartHour').value = rs.startHour;
+              $('restEndHour').value = rs.endHour;
+              $('restMaxActions').value = rs.maxActions;
+              $('restBreakMinutes').value = rs.breakMinutes;
+              restFieldsInitialized = true;
+            }
+            const pad2 = (n) => String(n).padStart(2, '0');
+            let stateText = 'Nonaktif (Berjalan 24 Jam)';
+            if (currentRestEnabled) {
+              if (rs.inQuietHours) {
+                stateText = `SEDANG ISTIRAHAT (Jam Tidur ${pad2(rs.startHour)}:00–${pad2(rs.endHour)}:00)`;
+              } else if (rs.inCooldown) {
+                stateText = `SEDANG JEDA COOLDOWN hingga ${esc(rs.cooldownUntilLabel)}`;
+              } else {
+                const cdInfo = rs.maxActions > 0 ? ` | Progres jeda: ${rs.actionCounter}/${rs.maxActions} aksi` : '';
+                stateText = `AKTIF (Tidur ${pad2(rs.startHour)}:00–${pad2(rs.endHour)}:00${cdInfo})`;
+              }
+            }
+            $('restStatusInfo').innerHTML = `Status: <b>${stateText}</b>`;
+            $('btnToggleRest').textContent = currentRestEnabled ? 'Matikan Jam Istirahat' : 'Aktifkan Jam Istirahat';
+            $('btnToggleRest').className = currentRestEnabled ? 'btn-stop' : 'btn-auto';
+            $('btnClearCooldown').style.display = rs.inCooldown ? 'block' : 'none';
+          }
+        }
+
+        if (typeof ReelsNative.getAntiCheckpointStatus === 'function') {
+          const cp = safeParse(ReelsNative.getAntiCheckpointStatus());
+          if (cp && cp.ok) {
+            currentCpEnabled = !!cp.enabled;
+            if (!cpFieldsInitialized) {
+              $('cpMaxComment').value = cp.maxComment;
+              $('cpMaxLike').value = cp.maxLike;
+              $('cpMaxView').value = cp.maxView;
+              $('cpMinJitter').value = cp.minJitterSec;
+              $('cpMaxJitter').value = cp.maxJitterSec;
+              $('cpLockHours').value = cp.lockHours;
+              cpFieldsInitialized = true;
+            }
+            const usageLine = `Kuota Hari Ini — Komen: <b>${cp.usedComment}/${cp.maxComment}</b> | Like: <b>${cp.usedLike}/${cp.maxLike}</b> | Tonton: <b>${cp.usedView}/${cp.maxView}</b>`;
+            const strikeCount = Number(cp.strikeCount || 0);
+            const strikeInfo = strikeCount > 0 ? ` | Eskalasi Strike: #${strikeCount}` : '';
+            let cpState = currentCpEnabled ? `AKTIF (Mode Aman)${strikeInfo}` : 'Nonaktif';
+            if (cp.isLocked) {
+              cpState = `TERKUNCI OTOMATIS hingga ${esc(cp.lockUntilLabel)}${strikeInfo} (${esc(cp.lastReason || 'Warning FB')})`;
+            }
+            $('cpStatusInfo').innerHTML = `Status: <b>${cpState}</b><br>${usageLine}`;
+            $('btnToggleCp').textContent = currentCpEnabled ? 'Matikan Proteksi' : 'Aktifkan Proteksi';
+            $('btnToggleCp').className = currentCpEnabled ? 'btn-stop' : 'btn-auto';
+            $('btnResetCpLock').style.display = cp.isLocked ? 'block' : 'none';
+          }
+        }
+
+        const snap = safeParse(ReelsNative.getSnapshot());
+        if (!snap || !Array.isArray(snap.jobs)) return;
+        $('accTotal').textContent = snap.accountCount || 0;
+
+        const accs = Array.isArray(snap.accounts) ? snap.accounts : [];
+        $('accountsList').innerHTML = accs.length === 0
+          ? ''
+          : '<label>Akun Tersimpan:</label>' + accs.map(a => `
+            <div class="acc-item">
+              <span class="badge ${a.hasCookie ? 'ACTIVE' : 'PENDING'}">${a.hasCookie ? 'SESI AKTIF' : esc(a.status)}</span>
+              <b>${esc(a.email)}</b> ${a.has2fa ? '<span class="badge COMPLETED">2FA</span>' : ''}
+              <div>
+                <button class="btn-sm btn-start" data-manual-login="${esc(a.id)}">Login Manual (Browser)</button>
+              </div>
+            </div>
+          `).join('');
+
+        const rules = Array.isArray(snap.rules) ? snap.rules : [];
+        $('rulesList').innerHTML = rules.length === 0
+          ? '<div class="hint">Belum ada aturan otomatis aktif. Isi link Reels lalu tekan tombol kuning di atas.</div>'
+          : rules.map(r => `
+            <div class="rule-item">
+              <span class="badge ${r.enabled ? 'COMPLETED' : 'FAILED'}">${r.enabled ? 'AUTO-ON' : 'PAUSED'}</span>
+              <b>#${esc(r.id)} (${esc(r.mode)})</b> — ${esc(r.urlCount)} Link | Tiap <b>${esc(r.intervalMinutes)} mnt</b> | Berikutnya: <b>${new Date(r.nextRunAt).toLocaleTimeString('id-ID')}</b>
+              <div class="hint">${esc(r.firstUrl)}</div>
+              <div>
+                <button class="btn-sm" data-toggle-rule="${esc(r.id)}" data-next-en="${r.enabled ? '0' : '1'}">${r.enabled ? 'Jeda' : 'Aktifkan'}</button>
+                <button class="btn-sm btn-stop" data-del-rule="${esc(r.id)}">Hapus</button>
+              </div>
+            </div>
+          `).join('');
+
+        $('logs').innerHTML = snap.logs.map(l =>
+          `<div>[${new Date(l.createdAt).toLocaleTimeString('id-ID')}] [${esc(l.level)}] ${esc(l.message)}</div>`
+        ).join('');
+
+        $('jobs').innerHTML = snap.jobs.map(j => {
+          const actions = j.status === 'PENDING'
+            ? `<div><button class="btn-sm" data-edit-id="${esc(j.id)}">Ubah Jadwal</button><button class="btn-sm btn-stop" data-del-id="${esc(j.id)}">Hapus</button></div>`
+            : '';
+          return `<div class="job-item"><span class="badge ${esc(j.status)}">${esc(j.status)}</span> <b>${esc(j.type)}</b> (${esc(j.email)}) — <b>${new Date(j.scheduledAt).toLocaleTimeString('id-ID')}</b> ${j.lastError ? '<br><span style="color:#fca5a5">'+esc(j.lastError)+'</span>' : ''}${actions}</div>`;
+        }).join('');
+      }
+
+      restoreAllDrafts();
+      refresh();
+      setInterval(refresh, 3000);
+    })();
+  </script>
+</body>
+</html>
